@@ -84,7 +84,7 @@ function h(tag, props, ...kids){
   kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); });
   return e;
 }
-function pantalla(...nodos){ app.replaceChildren(...nodos); scrollTo(0,0); }
+function pantalla(...nodos){ app.replaceChildren(...nodos.flat().filter(Boolean)); scrollTo(0,0); }
 function errorBox(msg){ return h("div",{class:"error", role:"alert"}, msg); }
 function campo(id, etiqueta, ayuda, props){
   return [h("label",{for:id}, etiqueta, ayuda ? h("span",{class:"ayuda"}," " + ayuda) : null), h("input",Object.assign({id},props||{}))];
