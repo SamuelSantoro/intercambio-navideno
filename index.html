@@ -282,6 +282,14 @@ async function vistaParticipante(id){
   document.title = info.title;
   document.getElementById("titulo-pagina").textContent = info.title;
 
+  const listaPublica = () => {
+    const nombres = info.anotados || [];
+    return [
+      h("div",{class:"aviso-caja"},"⏳ Todavía no se hace el sorteo."),
+      h("h3",{style:"margin-top:8px"}, nombres.length ? "Ya están anotados (" + nombres.length + ")" : "Todavía no se anota nadie"),
+      nombres.length ? h("ul",{class:"lista"}, nombres.map(n => h("li",{}, h("span",{class:"n"}, n)))) : null
+    ];
+  };
   const err = h("div");
   const inp = h("input",{id:"e-nombre",type:"text",autocomplete:"off",placeholder:"Escríbelo aquí",maxlength:"60"});
   try { const g = localStorage.getItem("nombre-"+id); if (g) inp.value = g; } catch(e){}
@@ -300,14 +308,18 @@ async function vistaParticipante(id){
     );
     pantalla(...nodos);
   };
-  const anotado = r => pantalla(
+  const anotado = async r => {
+    try { const nuevo = await rpc("intercambio_info",{p_id:id}); if (nuevo) info.anotados = nuevo.anotados; } catch(e){}
+    pantalla(
     h("h2",{},"¡Listo, " + r.name + "!"),
     h("div",{class:"aviso-caja"},"Ya estás anotado. El sorteo todavía no se hace."),
     h("div",{class:"dato"}, h("p",{class:"peq"},"Intercambio"), h("p",{class:"grande"}, info.title)),
     h("div",{class:"dato"}, h("p",{class:"peq"},"Cuánto gastar"), h("p",{class:"grande"}, "Entre " + money(info.min) + " y " + money(info.max))),
     h("p",{},"Cuando el organizador haga el sorteo, vuelve a abrir este mismo link, escribe tu nombre y verás a quién te tocó."),
+    listaPublica().slice(1),
     h("button",{class:"sec", onclick:() => vistaParticipante(id)},"Volver")
-  );
+    );
+  };
   const desconocido = nombre => {
     const bSi = h("button",{},"Sí, soy nuevo: unirme");
     accion(bSi, async () => {
@@ -348,7 +360,8 @@ async function vistaParticipante(id){
   pantalla(
     h("h2",{},"Bienvenido"),
     h("p",{}, info.drawn ? "Escribe tu nombre para saber a quién le toca regalar." : "Escribe tu nombre para anotarte. Después el organizador hará el sorteo."),
-    h("label",{for:"e-nombre"},"Tu nombre"), inp, err, btn
+    h("label",{for:"e-nombre"},"Tu nombre"), inp, err, btn,
+    info.drawn ? null : listaPublica()
   );
 }
 
