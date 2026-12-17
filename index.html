@@ -226,22 +226,24 @@ async function vistaModerador(id, key){
   const bMio = h("button",{class:"sec"}, "Copiar MI link de moderador");
   bMio.addEventListener("click", () => copiar(miLink, ok));
 
-  const cuando = d.fecha ? "\nFecha: " + d.fecha + "\n" : "\n";
+  const cuando = d.fecha ? "📅 Fecha: " + d.fecha + "\n\n" : "";
+  const dinero = "🎁 El regalo es de " + money(d.min) + " a " + money(d.max) + " pesos.\n\n";
+  const otros = "Si quieres registrar a alguien de la familia que no pueda hacerlo por su cuenta (por ejemplo, un niño), solo vuelve a tocar el link y escribe su nombre. Así también verás a quién le toca a esa persona.\n\n";
   const msgInvitar =
-    "🎄 *" + d.title + "*\n\n" +
-    "Hola, vamos a hacer el intercambio navideño. Es muy fácil:\n\n" +
-    "*Paso 1.* Toca este link:\n" + linkPart + "\n\n" +
-    "*Paso 2.* Escribe tu nombre y toca el botón verde que dice “Anotarme”.\n\n" +
-    "*Paso 3.* Cuando yo avise que ya hice el sorteo, toca el mismo link otra vez, escribe tu nombre y verás a quién te tocó regalarle.\n\n" +
-    "El regalo cuesta entre " + money(d.min) + " y " + money(d.max) + "." + cuando +
-    "Es un secreto, no le digas a nadie. 🎁";
+    "¡Hola! ¿Cómo estás? 😊\n\n" +
+    "Esta Navidad queremos hacer un intercambio en la familia: *" + d.title + "* 🎄\n\n" +
+    "Si quieres entrar, es muy fácil: toca este link y escribe tu nombre.\n" + linkPart + "\n\n" +
+    "Cuando se haga el sorteo, vuelves a tocar el mismo link, escribes tu nombre y ahí te dirá a quién te toca regalarle.\n\n" +
+    dinero + cuando + otros +
+    "Es un secreto, ¡no le digas a nadie! 🤫\n\n" +
+    "¡Feliz Navidad! 🎅";
   const msgSorteo =
-    "🎄 *" + d.title + "*\n\n" +
-    "¡Ya se hizo el sorteo! Para ver a quién le toca regalarte:\n\n" +
-    "*Paso 1.* Toca este link:\n" + linkPart + "\n\n" +
-    "*Paso 2.* Escribe tu nombre y toca el botón verde que dice “Ver a quién me tocó”.\n\n" +
-    "El regalo cuesta entre " + money(d.min) + " y " + money(d.max) + "." + cuando +
-    "Es un secreto, no le digas a nadie. 🎁";
+    "¡Hola! Ya se hizo el sorteo del intercambio *" + d.title + "* 🎉\n\n" +
+    "Toca este link, escribe tu nombre y ahí verás a quién te toca regalarle:\n" + linkPart + "\n\n" +
+    dinero + cuando +
+    "Si registraste a alguien más (por ejemplo, un niño), vuelve a tocar el link y escribe su nombre para ver a quién le toca.\n\n" +
+    "Es un secreto, ¡no le digas a nadie! 🤫\n\n" +
+    "¡Feliz Navidad! 🎅";
   const wa = txt => "https://wa.me/?text=" + encodeURIComponent(txt);
   const bWa = h("a",{href: wa(d.drawn ? msgSorteo : msgInvitar), target:"_blank", rel:"noopener",
     style:"display:block;text-align:center;text-decoration:none;margin-top:24px;font-size:1.25rem;font-weight:700;padding:18px;border-radius:14px;background:#1f8f4a;color:#fff"},
