@@ -57,17 +57,28 @@
 const SUPA = "https://lozagigyspljqwpnvzsv.supabase.co";
 const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvemFnaWd5c3BsanF3cG52enN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3MzEzNDUsImV4cCI6MjEwOTMwNzM0NX0.ie59I7NL5CtQGqqV1yS7TxpZBGXPWSB9x7KbTIP9-P4";
 
-async function rpc(fn, args){
-  const r = await fetch(SUPA + "/rest/v1/rpc/" + fn, {
-    method:"POST",
-    headers:{ "apikey":KEY, "Authorization":"Bearer "+KEY, "Content-Type":"application/json" },
-    body: JSON.stringify(args)
-  });
+async function llamar1(url, headers, args){
+  const r = await fetch(url, { method:"POST", headers, body: JSON.stringify(args) });
   if (!r.ok){
     let m = ""; try { m = (await r.json()).message || ""; } catch(e){}
-    throw new Error(m || "No pudimos conectar. Revisa tu internet e inténtalo otra vez.");
+    const er = new Error(m || "Error del servidor (" + r.status + ")"); er.servidor = true; throw er;
   }
   return r.json();
+}
+async function rpc(fn, args){
+  const rutas = [];
+  if (!/github\.io$/.test(location.hostname) && location.protocol !== "file:")
+    rutas.push([ "/api/rpc?fn=" + fn, {"Content-Type":"application/json"} ]);
+  rutas.push([ SUPA + "/rest/v1/rpc/" + fn, {"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"} ]);
+  let ultimo;
+  for (let intento = 0; intento < 2; intento++){
+    for (const [url,hd] of rutas){
+      try { return await llamar1(url, hd, args); }
+      catch(e){ if (e.servidor) throw e; ultimo = e; }
+    }
+    await new Promise(r => setTimeout(r, 800));
+  }
+  throw new Error("No hay conexión con el servidor. Revisa tu internet (datos o wifi) e inténtalo otra vez.");
 }
 
 const app = document.getElementById("app");
