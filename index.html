@@ -205,12 +205,40 @@ async function vistaModerador(id, key){
   const bMio = h("button",{class:"sec"}, "Copiar MI link de moderador");
   bMio.addEventListener("click", () => copiar(miLink, ok));
 
+  const cuando = d.fecha ? "\nFecha: " + d.fecha + "\n" : "\n";
+  const msgInvitar =
+    "🎄 *" + d.title + "*\n\n" +
+    "Hola, vamos a hacer el intercambio navideño. Es muy fácil:\n\n" +
+    "*Paso 1.* Toca este link:\n" + linkPart + "\n\n" +
+    "*Paso 2.* Escribe tu nombre y toca el botón verde que dice “Anotarme”.\n\n" +
+    "*Paso 3.* Cuando yo avise que ya hice el sorteo, toca el mismo link otra vez, escribe tu nombre y verás a quién te tocó regalarle.\n\n" +
+    "El regalo cuesta entre " + money(d.min) + " y " + money(d.max) + "." + cuando +
+    "Es un secreto, no le digas a nadie. 🎁";
+  const msgSorteo =
+    "🎄 *" + d.title + "*\n\n" +
+    "¡Ya se hizo el sorteo! Para ver a quién le toca regalarte:\n\n" +
+    "*Paso 1.* Toca este link:\n" + linkPart + "\n\n" +
+    "*Paso 2.* Escribe tu nombre y toca el botón verde que dice “Ver a quién me tocó”.\n\n" +
+    "El regalo cuesta entre " + money(d.min) + " y " + money(d.max) + "." + cuando +
+    "Es un secreto, no le digas a nadie. 🎁";
+  const wa = txt => "https://wa.me/?text=" + encodeURIComponent(txt);
+  const bWa = h("a",{href: wa(d.drawn ? msgSorteo : msgInvitar), target:"_blank", rel:"noopener",
+    style:"display:block;text-align:center;text-decoration:none;margin-top:24px;font-size:1.25rem;font-weight:700;padding:18px;border-radius:14px;background:#1f8f4a;color:#fff"},
+    d.drawn ? "Avisar por WhatsApp: ya hay sorteo" : "Mandar invitación por WhatsApp");
+  const bWa2 = d.drawn ? h("a",{href: wa(msgInvitar), target:"_blank", rel:"noopener",
+    style:"display:block;text-align:center;text-decoration:none;margin-top:12px;font-size:1.05rem;font-weight:700;padding:14px;border-radius:14px;border:3px solid #1f8f4a;color:#1f8f4a"},
+    "Mandar invitación (para los que faltan)") : null;
+  const bMsg = h("button",{class:"sec"}, "Copiar el mensaje");
+  bMsg.addEventListener("click", () => copiar(d.drawn ? msgSorteo : msgInvitar, ok));
+  const vista = h("div",{class:"enlace",style:"white-space:pre-wrap;word-break:break-word;margin-top:14px"}, d.drawn ? msgSorteo : msgInvitar);
+
   pantalla(
     h("h2",{},"Panel del moderador"),
     h("div",{class:"dato"}, h("p",{class:"peq"},"Intercambio"), h("p",{class:"grande"}, d.title)),
     h("div",{class:"dato"}, h("p",{class:"peq"},"Monto"), h("p",{class:"grande"}, money(d.min) + " a " + money(d.max))),
     d.fecha ? h("div",{class:"dato"}, h("p",{class:"peq"},"Cuándo"), h("p",{class:"grande"}, d.fecha)) : null,
-    h("h3",{},"1. Manda este link a todos"), cLink, bCopiar, bMio, ok,
+    h("h3",{},"1. Manda el mensaje a todos"), bWa, bWa2, h("p",{class:"aviso"},"Se abre WhatsApp con el mensaje listo; solo elige el grupo y envía. Así se verá:"), vista,
+    bMsg, h("p",{class:"aviso"},"Solo el link:"), cLink, bCopiar, bMio, ok,
     h("p",{class:"aviso"},"Guarda tu link de moderador: solo con él puedes hacer el sorteo. No lo compartas."),
     h("h3",{}, "2. Participantes (" + n + ")"),
     n ? lista : h("p",{},"Todavía no se anota nadie."),
