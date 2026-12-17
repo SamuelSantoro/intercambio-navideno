@@ -81,6 +81,10 @@ async function rpc(fn, args){
   throw new Error("No hay conexión con el servidor. Revisa tu internet (datos o wifi) e inténtalo otra vez.");
 }
 
+const aparato = (() => {
+  try { let t = localStorage.getItem("aparato"); if (!t){ t = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)+Date.now()); localStorage.setItem("aparato", t); } return t; }
+  catch(e){ return "temp-" + Math.random().toString(36).slice(2); }
+})();
 const app = document.getElementById("app");
 const money = n => "$" + Number(n).toLocaleString("es-MX");
 
@@ -187,7 +191,10 @@ async function vistaModerador(id, key){
     const q = h("button",{class:"chico sec"},"Quitar");
     accion(q, () => llamar("intercambio_quitar",{p_name:p.name},
       "¿Quitar a " + p.name + "?" + (d.drawn ? " Quien le regalaba a esa persona pasará a regalarle a su amigo secreto." : "")));
-    return h("li",{}, h("span",{class:"n"}, p.name, sub), q);
+    sub.push(h("span",{class:"sub"}, p.abierto ? "Ya abrió su link" : "Aún no abre su link"));
+    const acc = [q];
+    if (p.abierto){ const l = h("button",{class:"chico sec"},"Liberar"); accion(l, () => llamar("intercambio_liberar",{p_name:p.name},"¿Liberar el nombre de " + p.name + "? Podrá abrirlo desde otro aparato (por ejemplo si cambió de celular).")); acc.unshift(l); }
+    return h("li",{}, h("span",{class:"n"}, p.name, sub), h("span",{style:"display:flex;gap:6px"}, acc));
   }));
 
   const spoiler = h("button",{class:"sec"}, "Ver quién le tocó a cada quien");
@@ -199,7 +206,10 @@ async function vistaModerador(id, key){
       if (d.drawn && p.prev) sub.push(h("span",{class:"sub cambio"},"Cambió (antes: " + p.prev + "). Avísale."));
       const q = h("button",{class:"chico sec"},"Quitar");
       accion(q, () => llamar("intercambio_quitar",{p_name:p.name},"¿Quitar a " + p.name + "?"));
-      return h("li",{}, h("span",{class:"n"}, p.name, sub), q);
+      sub.push(h("span",{class:"sub"}, p.abierto ? "Ya abrió su link" : "Aún no abre su link"));
+      const acc = [q];
+      if (p.abierto){ const l = h("button",{class:"chico sec"},"Liberar"); accion(l, () => llamar("intercambio_liberar",{p_name:p.name},"¿Liberar el nombre de " + p.name + "?")); acc.unshift(l); }
+      return h("li",{}, h("span",{class:"n"}, p.name, sub), h("span",{style:"display:flex;gap:6px"}, acc));
     }));
     lista.replaceWith(nuevo); lista.replaceChildren(...nuevo.childNodes); // mantener referencia
     nuevo.replaceWith(lista);
@@ -272,6 +282,7 @@ async function vistaParticipante(id){
 
   const err = h("div");
   const inp = h("input",{id:"e-nombre",type:"text",autocomplete:"off",placeholder:"Escríbelo aquí",maxlength:"60"});
+  try { const g = localStorage.getItem("nombre-"+id); if (g) inp.value = g; } catch(e){}
   const btn = h("button",{}, info.drawn ? "Ver a quién me tocó" : "Anotarme");
 
   const resultado = r => {
@@ -298,7 +309,7 @@ async function vistaParticipante(id){
   const desconocido = nombre => {
     const bSi = h("button",{},"Sí, soy nuevo: unirme");
     accion(bSi, async () => {
-      try { resultado(await rpc("intercambio_unirse",{p_id:id,p_name:nombre})); }
+      try { resultado(await rpc("intercambio_unirse",{p_id:id,p_name:nombre,p_token:aparato})); }
       catch(e){ err.replaceChildren(errorBox(e.message)); }
     });
     pantalla(
@@ -315,11 +326,17 @@ async function vistaParticipante(id){
     err.replaceChildren();
     const nombre = inp.value.trim().replace(/\s+/g," ");
     if (!nombre) return err.replaceChildren(errorBox("Escribe tu nombre."));
+    try { localStorage.setItem("nombre-"+id, nombre); } catch(e){}
     try {
-      const r = await rpc("intercambio_entrar",{p_id:id,p_name:nombre});
+      const r = await rpc("intercambio_entrar",{p_id:id,p_name:nombre,p_token:aparato});
       if (r.status === "resultado") resultado(r);
       else if (r.status === "anotado") anotado(r);
       else if (r.status === "desconocido") desconocido(nombre);
+      else if (r.status === "ocupado") pantalla(
+        h("h2",{},"Este nombre ya se abrió en otro aparato"),
+        h("p",{},"Por seguridad, cada nombre solo se puede ver desde el primer celular o computadora que lo abrió."),
+        h("div",{class:"aviso-caja"},"Si eres " + r.name + " y estás usando otro aparato, pídele al organizador que te “libere” el nombre. Luego vuelve a intentarlo."),
+        h("button",{class:"sec", onclick:() => vistaParticipante(id)},"Regresar"));
       else err.replaceChildren(errorBox("Este intercambio ya no existe."));
     } catch(e){ err.replaceChildren(errorBox(e.message)); }
   };
