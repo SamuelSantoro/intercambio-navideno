@@ -102,7 +102,7 @@ function h(tag, props, ...kids){
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else e.setAttribute(k, v);
   }
-  kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); });
+  kids.flat(Infinity).forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); });
   return e;
 }
 function pantalla(...nodos){ app.replaceChildren(...nodos.flat().filter(Boolean)); scrollTo(0,0); }
