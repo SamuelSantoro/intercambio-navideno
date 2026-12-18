@@ -45,6 +45,10 @@
   .lista .sub{font-size:.85rem; color:var(--gris); font-weight:400; display:block}
   .lista .cambio{color:var(--rojo); font-weight:700}
   .oculto{display:none}
+  .vacio{border:3px dashed #cdb9a3; border-radius:14px; padding:20px 16px; text-align:center; color:var(--gris); background:#fffdf7; margin:8px 0 4px}
+  .vacio b{display:block; font-family:Georgia,serif; font-size:1.25rem; color:var(--verde); margin-bottom:2px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 4px}
+  .chip{background:#fff; border:3px solid var(--verde); color:var(--verde-osc); font-weight:700; border-radius:999px; padding:6px 16px}
   .aviso{font-size:.9rem; color:var(--gris); margin-top:20px}
   @media (max-width:420px){ .fila{flex-direction:column; gap:0} }
 </style>
@@ -264,7 +268,7 @@ async function vistaModerador(id, key){
     bMsg, h("p",{class:"aviso"},"Solo el link:"), cLink, bCopiar, bMio, ok,
     h("p",{class:"aviso"},"Guarda tu link de moderador: solo con él puedes hacer el sorteo. No lo compartas."),
     h("h3",{}, "2. Participantes (" + n + ")"),
-    n ? lista : h("p",{},"Todavía no se anota nadie."),
+    n ? lista : h("div",{class:"vacio"}, h("b",{},"Aún no hay nadie anotado"), "Manda el mensaje por WhatsApp y aquí irán apareciendo."),
     d.drawn ? spoiler : null,
     h("label",{for:"m-nuevo"},"Agregar a alguien manualmente"), campoNuevo, bAgregar,
     h("h3",{},"3. Sorteo"), estado,
@@ -286,8 +290,10 @@ async function vistaParticipante(id){
     const nombres = info.anotados || [];
     return [
       h("div",{class:"aviso-caja"},"⏳ Todavía no se hace el sorteo."),
-      h("h3",{style:"margin-top:8px"}, nombres.length ? "Ya están anotados (" + nombres.length + ")" : "Todavía no se anota nadie"),
-      nombres.length ? h("ul",{class:"lista"}, nombres.map(n => h("li",{}, h("span",{class:"n"}, n)))) : null
+      nombres.length
+        ? [h("h3",{style:"margin-top:8px"}, "Ya están anotados (" + nombres.length + ")"),
+           h("div",{class:"chips"}, nombres.map(n => h("span",{class:"chip"}, n)))]
+        : h("div",{class:"vacio"}, h("b",{},"¡Sé la primera persona en anotarte!"), "Escribe tu nombre arriba y aparecerás aquí.")
     ];
   };
   const err = h("div");
