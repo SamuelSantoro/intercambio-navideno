@@ -237,7 +237,7 @@ async function vistaModerador(id, key){
 
   const cuando = d.fecha ? "📅 Fecha: " + d.fecha + "\n\n" : "";
   const dinero = esLibre(d) ? "🎁 El regalo es libre.\n\n" : "🎁 El regalo es de " + money(d.min) + " a " + money(d.max) + " pesos.\n\n";
-  const otros = "Si quieres registrar a alguien de la familia que no pueda hacerlo por su cuenta (por ejemplo, un niño), solo vuelve a tocar el link y escribe su nombre. Así también verás a quién le toca a esa persona.\n\n";
+  const otros = "Si quieres registrar a alguien de la familia que no pueda hacerlo por su cuenta, solo vuelve a tocar el link y escribe su nombre. Así también verás a quién le toca a esa persona.\n\n";
   const msgInvitar =
     "¡Hola! ¿Cómo estás? 😊\n\n" +
     "Esta Navidad queremos hacer un intercambio en la familia: *" + d.title + "* 🎄\n\n" +
@@ -250,7 +250,7 @@ async function vistaModerador(id, key){
     "¡Hola! Ya se hizo el sorteo del intercambio *" + d.title + "* 🎉\n\n" +
     "Toca este link, escribe tu nombre y ahí verás a quién te toca regalarle:\n" + linkPart + "\n\n" +
     dinero + cuando +
-    "Si registraste a alguien más (por ejemplo, un niño), vuelve a tocar el link y escribe su nombre para ver a quién le toca.\n\n" +
+    "Si registraste a alguien más, vuelve a tocar el link y escribe su nombre para ver a quién le toca.\n\n" +
     "Es un secreto, ¡no le digas a nadie! 🤫\n\n" +
     "¡Feliz Navidad! 🎅";
   const wa = txt => "https://wa.me/?text=" + encodeURIComponent(txt);
