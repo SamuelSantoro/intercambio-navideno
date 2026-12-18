@@ -366,7 +366,7 @@ async function vistaParticipante(id){
 
   pantalla(
     h("h2",{},"Bienvenido"),
-    h("p",{}, info.drawn ? "Escribe tu nombre para saber a quién le toca regalar." : "Escribe tu nombre para anotarte. Después el organizador hará el sorteo."),
+    h("p",{}, info.drawn ? "Escribe tu nombre para saber a quién le toca regalar." : "Escribe tu nombre para anotarte."),
     info.drawn ? null : h("span",{class:"estado"},"⏳ El sorteo todavía no se hace"),
     h("label",{for:"e-nombre"},"Tu nombre"), inp, err, btn,
     info.drawn ? null : h("div",{class:"zona-lista"}, listaPublica())
