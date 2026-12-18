@@ -93,8 +93,8 @@ const aparato = (() => {
 })();
 const app = document.getElementById("app");
 const money = n => "$" + Number(n).toLocaleString("es-MX");
-const MONTO = 200;
-const rangoTxt = () => money(MONTO);
+const MIN = 200, MAX = 300;
+const rangoTxt = () => money(MIN) + " a " + money(MAX);
 
 // mini ayudante para armar elementos sin riesgo de inyección
 function h(tag, props, ...kids){
@@ -139,7 +139,7 @@ function vistaCrear(){
     const t = document.getElementById("c-nombre").value.trim();
     if (!t) return err.replaceChildren(errorBox("Escribe de qué es el intercambio."));
     try {
-      const r = await rpc("intercambio_crear",{p_title:t,p_min:MONTO,p_max:MONTO,p_fecha:document.getElementById("c-fecha").value.trim()});
+      const r = await rpc("intercambio_crear",{p_title:t,p_min:MIN,p_max:MAX,p_fecha:document.getElementById("c-fecha").value.trim()});
       location.hash = "#/m/" + r.id + "/" + r.admin_key;
     } catch(e){ err.replaceChildren(errorBox(e.message)); }
   });
@@ -230,7 +230,7 @@ async function vistaModerador(id, key){
   bMio.addEventListener("click", () => copiar(miLink, ok));
 
   const cuando = d.fecha ? "📅 Fecha: " + d.fecha + "\n\n" : "";
-  const dinero = "🎁 El regalo es de " + MONTO + " pesos.\n\n";
+  const dinero = "🎁 El regalo es de " + MIN + " a " + MAX + " pesos.\n\n";
   const otros = "Si quieres registrar a alguien de la familia que no pueda hacerlo por su cuenta, solo vuelve a tocar el link y escribe su nombre. Así también verás a quién le toca a esa persona.\n\n";
   const msgInvitar =
     "¡Hola! ¿Cómo estás? 😊\n\n" +
@@ -261,7 +261,7 @@ async function vistaModerador(id, key){
   pantalla(
     h("h2",{},"Panel del moderador"),
     h("div",{class:"dato"}, h("p",{class:"peq"},"Intercambio"), h("p",{class:"grande"}, d.title)),
-    h("div",{class:"dato"}, h("p",{class:"peq"},"Regalo"), h("p",{class:"grande"}, money(MONTO))),
+    h("div",{class:"dato"}, h("p",{class:"peq"},"Regalo"), h("p",{class:"grande"}, rangoTxt())),
     d.fecha ? h("div",{class:"dato"}, h("p",{class:"peq"},"Cuándo"), h("p",{class:"grande"}, d.fecha)) : null,
     h("h3",{},"1. Manda el mensaje a todos"), bWa, bWa2, h("p",{class:"aviso"},"Se abre WhatsApp con el mensaje listo; solo elige el grupo y envía. Así se verá:"), vista,
     bMsg, h("p",{class:"aviso"},"Solo el link:"), cLink, bCopiar, bMio, ok,
@@ -316,11 +316,10 @@ async function vistaParticipante(id){
     try { const nuevo = await rpc("intercambio_info",{p_id:id}); if (nuevo) info.anotados = nuevo.anotados; } catch(e){}
     pantalla(
     h("h2",{},"¡Listo, " + r.name + "!"),
-    h("span",{class:"estado"},"⏳ El sorteo todavía no se hace"),
     h("div",{class:"dato"}, h("p",{class:"peq"},"Intercambio"), h("p",{class:"grande"}, info.title)),
     h("div",{class:"dato"}, h("p",{class:"peq"},"Regalo"), h("p",{class:"grande"}, rangoTxt(info))),
     h("p",{},"Cuando el organizador haga el sorteo, vuelve a abrir este mismo link, escribe tu nombre y verás a quién te tocó."),
-    h("div",{class:"zona-lista"}, listaPublica()),
+    h("div",{class:"zona-lista"}, h("span",{class:"estado"},"⏳ El sorteo todavía no se hace"), listaPublica()),
     h("button",{class:"sec", onclick:() => vistaParticipante(id)},"Volver")
     );
   };
@@ -364,9 +363,8 @@ async function vistaParticipante(id){
   pantalla(
     h("h2",{},"Bienvenido"),
     h("p",{}, info.drawn ? "Escribe tu nombre para saber a quién le toca regalar." : "Escribe tu nombre para anotarte."),
-    info.drawn ? null : h("span",{class:"estado"},"⏳ El sorteo todavía no se hace"),
     h("label",{for:"e-nombre"},"Tu nombre"), inp, err, btn,
-    info.drawn ? null : h("div",{class:"zona-lista"}, listaPublica())
+    info.drawn ? null : h("div",{class:"zona-lista"}, h("span",{class:"estado"},"⏳ El sorteo todavía no se hace"), listaPublica())
   );
 }
 
