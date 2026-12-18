@@ -93,6 +93,8 @@ const aparato = (() => {
 })();
 const app = document.getElementById("app");
 const money = n => "$" + Number(n).toLocaleString("es-MX");
+const esLibre = x => !x.min && !x.max;
+const rangoTxt = x => esLibre(x) ? "Libre" : "Entre " + money(x.min) + " y " + money(x.max);
 
 // mini ayudante para armar elementos sin riesgo de inyección
 function h(tag, props, ...kids){
@@ -130,8 +132,8 @@ function vistaCrear(){
   document.title = "Crear intercambio navideño";
   const err = h("div");
   const nombre = campo("c-nombre","¿De qué es el intercambio?",null,{type:"text",placeholder:"Ejemplo: Posada de la familia",maxlength:"60"});
-  const min = campo("c-min","Monto mínimo ($)",null,{type:"number",inputmode:"numeric",min:"0",placeholder:"200"});
-  const max = campo("c-max","Monto máximo ($)",null,{type:"number",inputmode:"numeric",min:"0",placeholder:"400"});
+  const min = campo("c-min","Monto mínimo ($)","(vacío = libre)",{type:"number",inputmode:"numeric",min:"0",placeholder:"200"});
+  const max = campo("c-max","Monto máximo ($)","(vacío = libre)",{type:"number",inputmode:"numeric",min:"0",placeholder:"400"});
   const fecha = campo("c-fecha","Fecha del intercambio","(opcional)",{type:"text",placeholder:"Ejemplo: 24 de diciembre, 8 pm",maxlength:"60"});
   const btn = h("button",{}, "Crear intercambio");
   accion(btn, async () => {
@@ -139,10 +141,11 @@ function vistaCrear(){
     const t = document.getElementById("c-nombre").value.trim();
     const a = parseInt(document.getElementById("c-min").value,10), b = parseInt(document.getElementById("c-max").value,10);
     if (!t) return err.replaceChildren(errorBox("Escribe de qué es el intercambio."));
-    if (isNaN(a) || isNaN(b)) return err.replaceChildren(errorBox("Escribe el monto mínimo y el máximo."));
-    if (a > b) return err.replaceChildren(errorBox("El monto mínimo no puede ser mayor que el máximo."));
+    const libre = isNaN(a) && isNaN(b);
+    if (!libre && (isNaN(a) || isNaN(b))) return err.replaceChildren(errorBox("Escribe el monto mínimo y el máximo, o deja los dos vacíos si el regalo es libre."));
+    if (!libre && a > b) return err.replaceChildren(errorBox("El monto mínimo no puede ser mayor que el máximo."));
     try {
-      const r = await rpc("intercambio_crear",{p_title:t,p_min:a,p_max:b,p_fecha:document.getElementById("c-fecha").value.trim()});
+      const r = await rpc("intercambio_crear",{p_title:t,p_min:libre?0:a,p_max:libre?0:b,p_fecha:document.getElementById("c-fecha").value.trim()});
       location.hash = "#/m/" + r.id + "/" + r.admin_key;
     } catch(e){ err.replaceChildren(errorBox(e.message)); }
   });
@@ -233,7 +236,7 @@ async function vistaModerador(id, key){
   bMio.addEventListener("click", () => copiar(miLink, ok));
 
   const cuando = d.fecha ? "📅 Fecha: " + d.fecha + "\n\n" : "";
-  const dinero = "🎁 El regalo es de " + money(d.min) + " a " + money(d.max) + " pesos.\n\n";
+  const dinero = esLibre(d) ? "🎁 El regalo es libre.\n\n" : "🎁 El regalo es de " + money(d.min) + " a " + money(d.max) + " pesos.\n\n";
   const otros = "Si quieres registrar a alguien de la familia que no pueda hacerlo por su cuenta (por ejemplo, un niño), solo vuelve a tocar el link y escribe su nombre. Así también verás a quién le toca a esa persona.\n\n";
   const msgInvitar =
     "¡Hola! ¿Cómo estás? 😊\n\n" +
@@ -264,7 +267,7 @@ async function vistaModerador(id, key){
   pantalla(
     h("h2",{},"Panel del moderador"),
     h("div",{class:"dato"}, h("p",{class:"peq"},"Intercambio"), h("p",{class:"grande"}, d.title)),
-    h("div",{class:"dato"}, h("p",{class:"peq"},"Monto"), h("p",{class:"grande"}, money(d.min) + " a " + money(d.max))),
+    h("div",{class:"dato"}, h("p",{class:"peq"},"Regalo"), h("p",{class:"grande"}, esLibre(d) ? "Libre" : money(d.min) + " a " + money(d.max))),
     d.fecha ? h("div",{class:"dato"}, h("p",{class:"peq"},"Cuándo"), h("p",{class:"grande"}, d.fecha)) : null,
     h("h3",{},"1. Manda el mensaje a todos"), bWa, bWa2, h("p",{class:"aviso"},"Se abre WhatsApp con el mensaje listo; solo elige el grupo y envía. Así se verá:"), vista,
     bMsg, h("p",{class:"aviso"},"Solo el link:"), cLink, bCopiar, bMio, ok,
@@ -308,7 +311,7 @@ async function vistaParticipante(id){
     nodos.push(
       h("div",{class:"tarjeta"}, h("p",{class:"peq"},"Te tocó regalarle a"), h("p",{class:"nombre"}, r.receiver)),
       h("div",{class:"dato"}, h("p",{class:"peq"},"Intercambio"), h("p",{class:"grande"}, info.title)),
-      h("div",{class:"dato"}, h("p",{class:"peq"},"Cuánto gastar"), h("p",{class:"grande"}, "Entre " + money(info.min) + " y " + money(info.max))),
+      h("div",{class:"dato"}, h("p",{class:"peq"},"Regalo"), h("p",{class:"grande"}, rangoTxt(info))),
       info.fecha ? h("div",{class:"dato"}, h("p",{class:"peq"},"Cuándo"), h("p",{class:"grande"}, info.fecha)) : null,
       h("p",{class:"aviso"},"Es un secreto: no se lo digas a nadie."),
       h("button",{class:"sec", onclick:() => { info.drawn = true; vistaParticipante(id); }},"Volver")
@@ -321,7 +324,7 @@ async function vistaParticipante(id){
     h("h2",{},"¡Listo, " + r.name + "!"),
     h("span",{class:"estado"},"⏳ El sorteo todavía no se hace"),
     h("div",{class:"dato"}, h("p",{class:"peq"},"Intercambio"), h("p",{class:"grande"}, info.title)),
-    h("div",{class:"dato"}, h("p",{class:"peq"},"Cuánto gastar"), h("p",{class:"grande"}, "Entre " + money(info.min) + " y " + money(info.max))),
+    h("div",{class:"dato"}, h("p",{class:"peq"},"Regalo"), h("p",{class:"grande"}, rangoTxt(info))),
     h("p",{},"Cuando el organizador haga el sorteo, vuelve a abrir este mismo link, escribe tu nombre y verás a quién te tocó."),
     h("div",{class:"zona-lista"}, listaPublica()),
     h("button",{class:"sec", onclick:() => vistaParticipante(id)},"Volver")
